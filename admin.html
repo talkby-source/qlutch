@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qlutch — Admin Panel</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- ADMIN HEADER -->
+    <header class="admin-header">
+        <div class="admin-header-inner">
+            <div class="admin-logo">
+                <a href="index.html">
+                    <span class="logo-q">Q</span><span class="logo-rest">LUTCH</span>
+                </a>
+                <span class="admin-badge">ADMIN</span>
+            </div>
+            <div class="admin-header-right">
+                <a href="index.html" class="btn-back">
+                    <i class="fas fa-arrow-left"></i> Back to Platform
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ADMIN LOGIN -->
+    <div id="admin-login" class="admin-login-screen">
+        <div class="login-card">
+            <div class="login-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2>Admin Access</h2>
+            <p>Enter admin password to continue</p>
+            <div class="login-form">
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="admin-password" placeholder="Password" onkeypress="if(event.key==='Enter')adminLogin()">
+                </div>
+                <button class="btn-login" onclick="adminLogin()">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            <p id="login-error" class="login-error hidden">Invalid password</p>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dashboard" class="admin-dashboard hidden">
+        <div class="admin-container">
+            <!-- Dashboard Header -->
+            <div class="dash-header">
+                <div>
+                    <h1 class="dash-title">Dashboard</h1>
+                    <p class="dash-subtitle">Manage players and matches</p>
+                </div>
+                <div class="dash-stats-row">
+                    <div class="dash-stat-mini">
+                        <i class="fas fa-users"></i>
+                        <span id="total-players">0</span>
+                        <small>Players</small>
+                    </div>
+                    <div class="dash-stat-mini">
+                        <i class="fas fa-gamepad"></i>
+                        <span id="total-matches">0</span>
+                        <small>Matches</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="search-bar">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Search players..." oninput="filterPlayers()">
+                </div>
+                <button class="btn-add-player" onclick="showAddPlayerModal()">
+                    <i class="fas fa-user-plus"></i> Add Player
+                </button>
+            </div>
+
+            <!-- Players Grid -->
+            <div class="players-grid" id="players-grid">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD PLAYER MODAL -->
+    <div id="add-player-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> Add New Player</h3>
+                <button class="modal-close" onclick="closeModal('add-player-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Steam ID</label>
+                    <input type="text" id="new-steam-id" placeholder="Enter Steam ID">
+                </div>
+                <div class="form-group">
+                    <label>Nickname</label>
+                    <input type="text" id="new-nickname" placeholder="Enter nickname">
+                </div>
+                <div class="form-group">
+                    <label>Avatar URL</label>
+                    <input type="text" id="new-avatar" placeholder="Avatar URL (optional)">
+                </div>
+                <div class="form-group">
+                    <label>Starting ELO</label>
+                    <input type="number" id="new-elo" value="1000" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('add-player-modal')">Cancel</button>
+                <button class="btn-primary" onclick="addPlayer()">
+                    <i class="fas fa-plus"></i> Add Player
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD MATCH MODAL -->
+    <div id="add-match-modal" class="modal-overlay hidden">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Add Match for <span id="match-player-name"></span></h3>
+                <button class="modal-close" onclick="closeModal('add-match-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Result</label>
+                        <div class="result-toggle">
+                            <button id="result-win" class="result-btn win active" onclick="setResult('win')">
+                                <i class="fas fa-trophy"></i> WIN
+                            </button>
+                            <button id="result-loss" class="result-btn loss" onclick="setResult('loss')">
+                                <i class="fas fa-skull-crossbones"></i> LOSS
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Place in Team (1-5)</label>
+                        <div class="place-selector">
+                            <button class="place-btn active" data-place="1" onclick="setPlace(1)">1st</button>
+                            <button class="place-btn" data-place="2" onclick="setPlace(2)">2nd</button>
+                            <button class="place-btn" data-place="3" onclick="setPlace(3)">3rd</button>
+                            <button class="place-btn" data-place="4" onclick="setPlace(4)">4th</button>
+                            <button class="place-btn" data-place="5" onclick="setPlace(5)">5th</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row triple">
+                    <div class="form-group">
+                        <label><i class="fas fa-crosshairs"></i> Kills</label>
+                        <input type="number" id="match-kills" value="0" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-skull"></i> Deaths</label>
+                        <input type="number" id="match-deaths" value="0" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-hands-helping"></i> Assists</label>
+                        <input type="number" id="match-assists" value="0" min="0">
+                    </div>
+                </div>
+                
+                <!-- ELO Preview -->
+                <div class="elo-preview">
+                    <div class="elo-preview-title">ELO Change Preview</div>
+                    <div class="elo-preview-content">
+                        <div class="elo-current">
+                            <span class="label">Current</span>
+                            <span class="value" id="preview-current-elo">1000</span>
+                        </div>
+                        <div class="elo-arrow">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <div class="elo-change-preview" id="preview-elo-change">
+                            <span>+25</span>
+                        </div>
+                        <div class="elo-arrow">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <div class="elo-new">
+                            <span class="label">New</span>
+                            <span class="value" id="preview-new-elo">1025</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('add-match-modal')">Cancel</button>
+                <button class="btn-primary" onclick="addMatch()">
+                    <i class="fas fa-check"></i> Add Match
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLAYER DETAIL MODAL -->
+    <div id="player-detail-modal" class="modal-overlay hidden">
+        <div class="modal modal-xl">
+            <div class="modal-header">
+                <h3><i class="fas fa-user"></i> Player Details</h3>
+                <button class="modal-close" onclick="closeModal('player-detail-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="player-detail-body">
+                <!-- Dynamic content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('player-detail-modal')">Close</button>
+                <button class="btn-danger" id="delete-player-btn">
+                    <i class="fas fa-trash"></i> Delete Player
+                </button>
+                <button class="btn-primary" id="add-match-from-detail-btn">
+                    <i class="fas fa-plus"></i> Add Match
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT PLAYER MODAL -->
+    <div id="edit-player-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Edit Player</h3>
+                <button class="modal-close" onclick="closeModal('edit-player-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Nickname</label>
+                    <input type="text" id="edit-nickname">
+                </div>
+                <div class="form-group">
+                    <label>Avatar URL</label>
+                    <input type="text" id="edit-avatar">
+                </div>
+                <div class="form-group">
+                    <label>ELO</label>
+                    <input type="number" id="edit-elo" min="0">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kills</label>
+                        <input type="number" id="edit-kills" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Deaths</label>
+                        <input type="number" id="edit-deaths" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Assists</label>
+                        <input type="number" id="edit-assists" min="0">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Wins</label>
+                        <input type="number" id="edit-wins" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Losses</label>
+                        <input type="number" id="edit-losses" min="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('edit-player-modal')">Cancel</button>
+                <button class="btn-primary" onclick="savePlayerEdit()">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

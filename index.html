@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qlutch — Competitive Platform</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">
+                    <span class="logo-text">Q</span>
+                    <span class="logo-full">LUTCH</span>
+                </a>
+            </div>
+            <nav class="nav">
+                <a href="#" class="nav-link active" data-page="home">Home</a>
+                <a href="#" class="nav-link" data-page="leaderboard">Leaderboard</a>
+                <a href="#" class="nav-link" data-page="matches">Matches</a>
+            </nav>
+            <div class="header-right">
+                <!-- Not logged in -->
+                <div id="auth-section">
+                    <button id="steam-login-btn" class="btn-steam" onclick="loginWithSteam()">
+                        <i class="fab fa-steam"></i>
+                        <span>Sign in with Steam</span>
+                    </button>
+                </div>
+                <!-- Logged in -->
+                <div id="user-section" class="user-section hidden">
+                    <div class="user-info" onclick="toggleUserMenu()">
+                        <img id="user-avatar" src="" alt="avatar" class="user-avatar">
+                        <span id="user-name" class="user-name"></span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div id="user-menu" class="user-menu hidden">
+                        <a href="#" onclick="event.preventDefault(); showProfile()">
+                            <i class="fas fa-user"></i> My Profile
+                        </a>
+                        <a href="#" onclick="event.preventDefault(); logout()">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- LOADING OVERLAY (for Steam auth) -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="spinner-large"></div>
+            <p>Connecting to Steam...</p>
+        </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <section id="hero-section" class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <span class="hero-q">Q</span>LUTCH
+            </h1>
+            <p class="hero-subtitle">Competitive Gaming Platform</p>
+            <p class="hero-desc">Track your stats, climb the ranks, prove yourself.</p>
+            <button class="btn-hero" onclick="loginWithSteam()">
+                <i class="fab fa-steam"></i> Get Started with Steam
+            </button>
+            
+            <!-- Level showcase -->
+            <div class="level-showcase">
+                <div class="level-showcase-title">RANKING SYSTEM</div>
+                <div class="level-showcase-grid" id="level-showcase-grid">
+                    <!-- Filled dynamically -->
+                </div>
+            </div>
+        </div>
+        <div class="hero-bg-elements">
+            <div class="hero-circle c1"></div>
+            <div class="hero-circle c2"></div>
+            <div class="hero-circle c3"></div>
+        </div>
+    </section>
+
+    <!-- LEADERBOARD SECTION -->
+    <section id="leaderboard-section" class="section-leaderboard">
+        <div class="container">
+            <h2 class="section-title">
+                <span class="title-accent">TOP</span> PLAYERS
+            </h2>
+            <div class="leaderboard-table-wrapper">
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th class="th-rank">#</th>
+                            <th class="th-player">Player</th>
+                            <th class="th-level">Level</th>
+                            <th class="th-elo">ELO</th>
+                            <th class="th-kd">K/D</th>
+                            <th class="th-matches">Matches</th>
+                            <th class="th-winrate">Win Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROFILE SECTION -->
+    <section id="profile-section" class="section-profile hidden">
+        <div class="container">
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="profile-banner">
+                    <div class="profile-banner-overlay"></div>
+                    <div class="profile-banner-level-bg" id="profile-banner-level-bg"></div>
+                </div>
+                <div class="profile-info-row">
+                    <div class="profile-avatar-wrapper">
+                        <img id="profile-avatar" src="" alt="avatar" class="profile-avatar">
+                        <div class="profile-level-badge" id="profile-level-badge"></div>
+                    </div>
+                    <div class="profile-details">
+                        <h1 id="profile-nickname" class="profile-nickname">Player</h1>
+                        <div class="profile-meta">
+                            <span class="meta-item">
+                                <i class="fab fa-steam"></i> Steam Connected
+                            </span>
+                            <span class="meta-item" id="profile-member-since">
+                                <i class="fas fa-calendar"></i> Member since —
+                            </span>
+                            <a href="#" id="profile-steam-link" class="meta-item meta-link" target="_blank">
+                                <i class="fas fa-external-link-alt"></i> Steam Profile
+                            </a>
+                        </div>
+                    </div>
+                    <div class="profile-elo-display">
+                        <div class="elo-big-number" id="profile-elo-big">1000</div>
+                        <div class="elo-label">ELO RATING</div>
+                        <div class="elo-progress-bar" id="profile-elo-bar">
+                            <div class="elo-progress-fill" id="profile-elo-progress"></div>
+                        </div>
+                        <div class="elo-progress-text" id="profile-elo-progress-text">
+                            0 / 0 to next level
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-gamepad"></i></div>
+                    <div class="stat-value" id="stat-matches">0</div>
+                    <div class="stat-label">Matches</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="stat-value" id="stat-wins">0</div>
+                    <div class="stat-label">Wins</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+                    <div class="stat-value" id="stat-winrate">0%</div>
+                    <div class="stat-label">Win Rate</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-crosshairs"></i></div>
+                    <div class="stat-value" id="stat-kills">0</div>
+                    <div class="stat-label">Kills</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-skull"></i></div>
+                    <div class="stat-value" id="stat-deaths">0</div>
+                    <div class="stat-label">Deaths</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-hands-helping"></i></div>
+                    <div class="stat-value" id="stat-assists">0</div>
+                    <div class="stat-label">Assists</div>
+                </div>
+                <div class="stat-card highlight">
+                    <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="stat-value" id="stat-kd">0.00</div>
+                    <div class="stat-label">K/D Ratio</div>
+                </div>
+                <div class="stat-card highlight">
+                    <div class="stat-icon"><i class="fas fa-star"></i></div>
+                    <div class="stat-value" id="stat-avg-kills">0.0</div>
+                    <div class="stat-label">Avg Kills</div>
+                </div>
+            </div>
+
+            <!-- ELO History Chart -->
+            <div class="elo-history-section">
+                <h3 class="subsection-title">ELO History</h3>
+                <div class="elo-chart-container">
+                    <canvas id="elo-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Match History -->
+            <div class="match-history-section">
+                <h3 class="subsection-title">Match History</h3>
+                <div class="match-list" id="match-list">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <span class="logo-text">Q</span><span class="logo-full">LUTCH</span>
+                </div>
+                <p class="footer-text">© 2025 Qlutch. Competitive Gaming Platform.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCRIPTS -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
