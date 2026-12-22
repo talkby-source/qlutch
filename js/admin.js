@@ -21,7 +21,7 @@ function adminLogin() {
         document.getElementById('admin-login').classList.add('hidden');
         document.getElementById('admin-dashboard').classList.remove('hidden');
         loadAllPlayers();
-        showToast('Welcome, Admin!', 'success');
+        showToast('Вход выполнен', 'success');
     } else {
         document.getElementById('login-error').classList.remove('hidden');
         document.getElementById('admin-password').value = '';
@@ -74,7 +74,7 @@ function renderPlayers(filter = '') {
         grid.innerHTML = `
             <div class="no-players">
                 <i class="fas fa-users"></i>
-                <p>No players registered yet</p>
+                <p>Игроков пока нет. Добавь первого кнопкой «Добавить игрока».</p>
             </div>
         `;
         return;
@@ -107,7 +107,7 @@ function renderPlayers(filter = '') {
                 <img src="${player.avatar || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + id}" 
                      alt="" class="player-card-avatar">
                 <div class="player-card-info">
-                    <div class="player-card-name">${player.nickname || 'Unknown'}</div>
+                    <div class="player-card-name">${escapeHtml(player.nickname || 'Без имени')}</div>
                     <div class="player-card-id">${id}</div>
                 </div>
                 ${getLevelHTML(elo, 'lg')}
@@ -119,11 +119,11 @@ function renderPlayers(filter = '') {
                 </div>
                 <div class="pc-stat">
                     <span class="pc-stat-value">${matches}</span>
-                    <span class="pc-stat-label">Matches</span>
+                    <span class="pc-stat-label">Матчи</span>
                 </div>
                 <div class="pc-stat">
                     <span class="pc-stat-value">${winrate}%</span>
-                    <span class="pc-stat-label">Win Rate</span>
+                    <span class="pc-stat-label">Винрейт</span>
                 </div>
                 <div class="pc-stat">
                     <span class="pc-stat-value">${kd}</span>
@@ -132,13 +132,13 @@ function renderPlayers(filter = '') {
             </div>
             <div class="player-card-actions">
                 <button class="btn-action" onclick="event.stopPropagation(); showPlayerDetail('${id}')">
-                    <i class="fas fa-eye"></i> View
+                    Открыть
                 </button>
                 <button class="btn-action" onclick="event.stopPropagation(); showEditPlayer('${id}')">
-                    <i class="fas fa-edit"></i> Edit
+                    Изменить
                 </button>
                 <button class="btn-action primary" onclick="event.stopPropagation(); showAddMatchModal('${id}')">
-                    <i class="fas fa-plus"></i> Match
+                    <i class="fas fa-plus" aria-hidden="true"></i> Матч
                 </button>
             </div>
         `;
@@ -150,7 +150,7 @@ function renderPlayers(filter = '') {
         grid.innerHTML = `
             <div class="no-players">
                 <i class="fas fa-search"></i>
-                <p>No players found for "${filter}"</p>
+                <p>Никого не нашлось по запросу «${escapeHtml(filter)}»</p>
             </div>
         `;
     }
@@ -180,13 +180,13 @@ async function addPlayer() {
     const elo = parseInt(document.getElementById('new-elo').value) || 1000;
     
     if (!steamId) {
-        showToast('Steam ID is required', 'error');
+        showToast('Укажи Steam ID', 'error');
         return;
     }
     
     // If no nickname/avatar provided, try to fetch from Steam
     if (!nickname || !avatar) {
-        showToast('Fetching Steam profile...', 'info');
+        showToast('Загружаем профиль Steam…', 'info');
         try {
             const steamProfile = await getSteamProfile(steamId);
             if (!nickname) nickname = steamProfile.nickname;
@@ -216,10 +216,10 @@ async function addPlayer() {
     database.ref('users/' + steamId).set(newPlayer)
         .then(() => {
             closeModal('add-player-modal');
-            showToast(`Player "${nickname}" added!`, 'success');
+            showToast(`Игрок «${escapeHtml(nickname)}» добавлен`, 'success');
         })
         .catch(err => {
-            showToast('Error: ' + err.message, 'error');
+            showToast('Ошибка базы: ' + err.message, 'error');
         });
 }
 
@@ -263,10 +263,10 @@ function savePlayerEdit() {
     database.ref('users/' + editingPlayerId).update(updates)
         .then(() => {
             closeModal('edit-player-modal');
-            showToast('Player updated!', 'success');
+            showToast('Изменения сохранены', 'success');
         })
         .catch(err => {
-            showToast('Error: ' + err.message, 'error');
+            showToast('Ошибка базы: ' + err.message, 'error');
         });
 }
 
@@ -283,7 +283,9 @@ function showAddMatchModal(playerId) {
     document.getElementById('match-kills').value = '0';
     document.getElementById('match-deaths').value = '0';
     document.getElementById('match-assists').value = '0';
-    
+    document.getElementById('match-score-team').value = '';
+    document.getElementById('match-score-enemy').value = '';
+
     matchResult = 'win';
     matchPlace = 1;
     
@@ -338,7 +340,7 @@ function updateEloPreview() {
     if (currentLevel.level !== newLevel.level) {
         const direction = newLevel.level > currentLevel.level ? '▲' : '▼';
         changeEl.innerHTML += `<div style="font-size:11px; margin-top:4px; color: ${newLevel.color}">
-            ${direction} Level ${newLevel.level}
+            ${direction} уровень ${newLevel.level}
         </div>`;
     }
 }
@@ -352,7 +354,26 @@ function addMatch() {
     const kills = parseInt(document.getElementById('match-kills').value) || 0;
     const deaths = parseInt(document.getElementById('match-deaths').value) || 0;
     const assists = parseInt(document.getElementById('match-assists').value) || 0;
-    
+    const scoreTeamRaw = document.getElementById('match-score-team').value;
+    const scoreEnemyRaw = document.getElementById('match-score-enemy').value;
+
+    // Score is optional, but if given it must be complete and agree with the result
+    if ((scoreTeamRaw === '') !== (scoreEnemyRaw === '')) {
+        showToast('Заполни оба поля счёта или оставь оба пустыми', 'error');
+        return;
+    }
+    const hasScore = scoreTeamRaw !== '';
+    const scoreTeam = parseInt(scoreTeamRaw);
+    const scoreEnemy = parseInt(scoreEnemyRaw);
+    if (hasScore && (isNaN(scoreTeam) || isNaN(scoreEnemy) || scoreTeam < 0 || scoreEnemy < 0)) {
+        showToast('Счёт должен быть целым числом от 0', 'error');
+        return;
+    }
+    if (hasScore && ((matchResult === 'win') !== (scoreTeam > scoreEnemy))) {
+        showToast(`Счёт ${scoreTeam}:${scoreEnemy} не совпадает с результатом «${matchResult === 'win' ? 'Победа' : 'Поражение'}»`, 'error');
+        return;
+    }
+
     const eloChange = calculateEloChange(matchResult, matchPlace);
     const currentElo = player.elo || 1000;
     const newElo = Math.max(0, currentElo + eloChange);
@@ -368,6 +389,10 @@ function addMatch() {
         eloAfter: newElo,
         timestamp: Date.now()
     };
+    if (hasScore) {
+        matchData.scoreTeam = scoreTeam;
+        matchData.scoreEnemy = scoreEnemy;
+    }
     
     const playerUpdates = {
         elo: newElo,
@@ -395,13 +420,13 @@ function addMatch() {
             
             let msg = `${player.nickname}: ${eloChange >= 0 ? '+' : ''}${eloChange} ELO`;
             if (oldLevel.level !== newLevel.level) {
-                msg += ` → Level ${newLevel.level}!`;
+                msg += ` → уровень ${newLevel.level}`;
             }
             
             showToast(msg, eloChange >= 0 ? 'success' : 'error');
         })
         .catch(err => {
-            showToast('Error: ' + err.message, 'error');
+            showToast('Ошибка базы: ' + err.message, 'error');
         });
 }
 
@@ -428,10 +453,10 @@ function showPlayerDetail(playerId) {
             <img src="${player.avatar || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + playerId}" 
                  alt="" class="detail-avatar" style="border-color: ${level.color}">
             <div class="detail-info">
-                <h2>${player.nickname || 'Unknown'}</h2>
+                <h3>${escapeHtml(player.nickname || 'Без имени')}</h3>
                 <div class="detail-meta">
                     <span><i class="fas fa-fingerprint"></i> ${playerId}</span>
-                    <span><i class="fas fa-calendar"></i> ${player.joinDate ? new Date(player.joinDate).toLocaleDateString() : 'N/A'}</span>
+                    <span><i class="fas fa-calendar"></i> ${player.joinDate ? new Date(player.joinDate).toLocaleDateString('ru-RU') : 'дата неизвестна'}</span>
                     <a href="https://steamcommunity.com/profiles/${playerId}" target="_blank" 
                        style="color: #66c0f4; text-decoration: none;">
                         <i class="fab fa-steam"></i> Steam
@@ -448,27 +473,27 @@ function showPlayerDetail(playerId) {
             </div>
             <div class="detail-stat">
                 <span class="value">${matches}</span>
-                <span class="label">Matches</span>
+                <span class="label">Матчи</span>
             </div>
             <div class="detail-stat">
                 <span class="value" style="color: var(--win)">${player.wins || 0}</span>
-                <span class="label">Wins</span>
+                <span class="label">Победы</span>
             </div>
             <div class="detail-stat">
                 <span class="value" style="color: var(--loss)">${player.losses || 0}</span>
-                <span class="label">Losses</span>
+                <span class="label">Поражения</span>
             </div>
             <div class="detail-stat">
                 <span class="value">${winrate}%</span>
-                <span class="label">Win Rate</span>
+                <span class="label">Винрейт</span>
             </div>
             <div class="detail-stat">
                 <span class="value">${player.totalKills || 0}</span>
-                <span class="label">Kills</span>
+                <span class="label">Убийства</span>
             </div>
             <div class="detail-stat">
                 <span class="value">${player.totalDeaths || 0}</span>
-                <span class="label">Deaths</span>
+                <span class="label">Смерти</span>
             </div>
             <div class="detail-stat">
                 <span class="value">${kd}</span>
@@ -476,10 +501,10 @@ function showPlayerDetail(playerId) {
             </div>
         </div>
         
-        <div class="detail-matches-title">Recent Matches</div>
+        <div class="detail-matches-title">Матчи</div>
         <div class="detail-match-list" id="detail-match-list">
-            <div style="text-align:center; padding:20px; color:var(--text-muted);">
-                <i class="fas fa-spinner fa-spin"></i> Loading...
+            <div class="detail-empty">
+                <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Загрузка…
             </div>
         </div>
     `;
@@ -500,7 +525,7 @@ function loadPlayerMatches(playerId) {
         list.innerHTML = '';
         
         if (!snapshot.exists()) {
-            list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">No matches yet</div>';
+            list.innerHTML = '<div class="detail-empty">Матчей пока нет</div>';
             return;
         }
         
@@ -519,7 +544,8 @@ function loadPlayerMatches(playerId) {
             const item = document.createElement('div');
             item.className = 'detail-match-item';
             item.innerHTML = `
-                <span class="detail-match-result ${isWin ? 'win' : 'loss'}">${isWin ? 'WIN' : 'LOSS'}</span>
+                <span class="detail-match-result ${isWin ? 'win' : 'loss'}">${isWin ? 'Победа' : 'Поражение'}</span>
+                <span class="detail-match-score">${match.scoreTeam != null ? `${match.scoreTeam} : ${match.scoreEnemy}` : '— : —'}</span>
                 <span class="detail-match-stats">
                     <span>${match.kills || 0}/${match.deaths || 0}/${match.assists || 0}</span>
                     <span style="color:var(--text-muted)">•</span>
@@ -528,7 +554,7 @@ function loadPlayerMatches(playerId) {
                 <span class="detail-match-elo ${eloChange >= 0 ? 'positive' : 'negative'}">
                     ${eloChange >= 0 ? '+' : ''}${eloChange}
                 </span>
-                <span class="detail-match-date">${date.toLocaleDateString()}</span>
+                <span class="detail-match-date">${date.toLocaleDateString('ru-RU')}</span>
                 <button class="detail-match-delete" onclick="deleteMatch('${playerId}', '${match.id}')" title="Delete match">
                     <i class="fas fa-trash-alt"></i>
                 </button>
@@ -546,21 +572,21 @@ function deletePlayer(playerId) {
     const player = allPlayers[playerId];
     if (!player) return;
     
-    if (!confirm(`Delete "${player.nickname}"?\nAll match history will be lost.`)) return;
+    if (!confirm(`Удалить игрока «${player.nickname}»?\nВся история матчей будет потеряна.`)) return;
     
     database.ref().update({
         ['users/' + playerId]: null,
         ['matches/' + playerId]: null
     }).then(() => {
         closeModal('player-detail-modal');
-        showToast(`"${player.nickname}" deleted`, 'info');
+        showToast(`Игрок «${escapeHtml(player.nickname)}» удалён`, 'info');
     }).catch(err => {
-        showToast('Error: ' + err.message, 'error');
+        showToast('Ошибка базы: ' + err.message, 'error');
     });
 }
 
 function deleteMatch(playerId, matchId) {
-    if (!confirm('Delete this match? Stats will be recalculated.')) return;
+    if (!confirm('Удалить матч? ELO и статистика будут пересчитаны.')) return;
     
     // First get match data
     database.ref('matches/' + playerId + '/' + matchId).once('value').then(snapshot => {
@@ -584,12 +610,12 @@ function deleteMatch(playerId, matchId) {
         }
         
         database.ref().update(updates).then(() => {
-            showToast('Match deleted', 'info');
+            showToast('Матч удалён', 'info');
             setTimeout(() => {
                 if (allPlayers[playerId]) showPlayerDetail(playerId);
             }, 500);
         }).catch(err => {
-            showToast('Error: ' + err.message, 'error');
+            showToast('Ошибка базы: ' + err.message, 'error');
         });
     });
 }
@@ -671,5 +697,19 @@ document.addEventListener('DOMContentLoaded', () => {
     ['match-kills', 'match-deaths', 'match-assists'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', updateEloPreview);
+    });
+
+    // Typing the round score picks the result, so it's one less click
+    ['match-score-team', 'match-score-enemy'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', () => {
+            const team = parseInt(document.getElementById('match-score-team').value);
+            const enemy = parseInt(document.getElementById('match-score-enemy').value);
+            if (!isNaN(team) && !isNaN(enemy) && team !== enemy) setResult(team > enemy ? 'win' : 'loss');
+        });
+    });
+
+    // Enter in any match field records the match
+    document.getElementById('add-match-modal')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') addMatch();
     });
 });
