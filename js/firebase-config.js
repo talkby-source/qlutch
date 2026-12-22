@@ -29,6 +29,11 @@ const ELO_LEVELS = [
     { level: 10, min: 2001, max: 99999, name: "Level 10", color: "#e80054", bgColor: "rgba(232,0,84,0.15)",   borderColor: "rgba(232,0,84,0.4)" }
 ];
 
+// Steam nicknames are user-controlled and end up in innerHTML
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function getLevel(elo) {
     for (let i = ELO_LEVELS.length - 1; i >= 0; i--) {
         if (elo >= ELO_LEVELS[i].min) {
@@ -48,29 +53,35 @@ function getEloProgress(elo) {
 
 function getLevelHTML(elo, size = 'md') {
     const level = getLevel(elo);
-    const sizes = {
-        sm: { width: '28px', height: '28px', fontSize: '11px', border: '2px' },
-        md: { width: '36px', height: '36px', fontSize: '13px', border: '2px' },
-        lg: { width: '44px', height: '44px', fontSize: '16px', border: '3px' },
-        xl: { width: '56px', height: '56px', fontSize: '20px', border: '3px' }
+    const sizes = { sm: 28, md: 36, lg: 44, xl: 56 };
+    const px = sizes[size] || sizes.md;
+
+    // Gauge: 10 segments over a 300° arc (gap at the bottom), lit up to the current level
+    const point = (deg, r) => {
+        const a = deg * Math.PI / 180;
+        return `${(20 + r * Math.sin(a)).toFixed(2)} ${(20 - r * Math.cos(a)).toFixed(2)}`;
     };
-    const s = sizes[size] || sizes.md;
-    
-    return `<div class="level-badge-colored" style="
-        width: ${s.width}; 
-        height: ${s.height}; 
-        border-radius: 50%; 
-        background: ${level.bgColor}; 
-        border: ${s.border} solid ${level.color}; 
-        display: inline-flex; 
-        align-items: center; 
-        justify-content: center; 
-        font-size: ${s.fontSize}; 
-        font-weight: 800; 
-        color: ${level.color};
-        box-shadow: 0 0 12px ${level.bgColor};
-        flex-shrink: 0;
-    ">${level.level}</div>`;
+    let segments = '';
+    for (let i = 0; i < 10; i++) {
+        const a0 = -150 + i * 30 + 3;
+        const a1 = -150 + (i + 1) * 30 - 3;
+        const lit = i < level.level;
+        segments += `<path d="M ${point(a0, 17)} A 17 17 0 0 1 ${point(a1, 17)}"
+            stroke="${lit ? level.color : 'rgba(255,255,255,0.12)'}" stroke-width="3.5"
+            stroke-linecap="round" fill="none"/>`;
+    }
+    const glow = level.level === 10 ? 18 : 8;
+
+    return `<svg class="level-badge-colored" width="${px}" height="${px}" viewBox="0 0 40 40"
+        role="img" aria-label="Уровень ${level.level}"
+        style="flex-shrink:0; display:inline-block; vertical-align:middle; filter: drop-shadow(0 0 ${glow * px / 56}px ${level.borderColor});">
+        <circle cx="20" cy="20" r="13" fill="#141414" stroke="${level.borderColor}" stroke-width="1"/>
+        <circle cx="20" cy="20" r="13" fill="${level.bgColor}"/>
+        ${segments}
+        <text x="20" y="21" text-anchor="middle" dominant-baseline="middle"
+            font-family="Inter, sans-serif" font-weight="900"
+            font-size="${level.level === 10 ? 12 : 14}" fill="${level.color}">${level.level}</text>
+    </svg>`;
 }
 
 // ========================================
